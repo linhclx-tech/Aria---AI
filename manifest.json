@@ -1,0 +1,21 @@
+{
+  "name": "ARIA — AI Companion",
+  "short_name": "ARIA",
+  "description": "Người bạn robot AI song ngữ Việt – Anh",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#050914",
+  "theme_color": "#0b1324",
+  "icons": [
+    {
+      "src": "aria.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "aria.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
