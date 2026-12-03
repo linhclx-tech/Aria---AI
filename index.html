@@ -9,8 +9,7 @@
 
   <!-- =========================================================
        [KHU VỰC 1: CSS GIAO DIỆN]
-       Muốn đổi màu sắc, kích thước, bo góc hoặc bố cục PC/Điện thoại
-       thì sửa chủ yếu ở đây.
+       Sửa màu sắc, kích thước, bo góc hoặc bố cục PC/Mobile tại đây.
        ========================================================= -->
   <style>
     * {
@@ -30,7 +29,7 @@
       padding: 16px;
     }
 
-    /* Khung ứng dụng chính: chia 2 cột trên PC (380px mặt ARIA | phần còn lại chat) */
+    /* Khung chính: 2 cột trên PC, xếp dọc trên màn hình <= 820px */
     .app {
       width: 100%;
       max-width: 1040px;
@@ -45,7 +44,6 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
     }
 
-    /* Bố cục trên điện thoại (màn hình <= 820px): xếp 2 tầng trên - dưới */
     @media (max-width: 820px) {
       .app {
         height: 96vh;
@@ -54,7 +52,7 @@
       }
     }
 
-    /* --- 1A. CSS Khu vực hiển thị khuôn mặt ARIA --- */
+    /* --- 1A. Khu vực khuôn mặt ARIA --- */
     .face-box {
       background: radial-gradient(circle at 50% 40%, #172e4f 0%, #070d19 75%);
       border-right: 1px solid rgba(56, 189, 248, 0.2);
@@ -76,7 +74,6 @@
       }
     }
 
-    /* Vòng viền quanh ảnh ARIA (dùng để tạo hiệu ứng nghiêng & nhịp khi nói) */
     .avatar-ring {
       width: 220px;
       height: 220px;
@@ -88,7 +85,6 @@
       transition: transform 0.2s ease-out, box-shadow 0.25s ease;
     }
 
-    /* Viền sáng khi đang gọi điện trực tiếp */
     .avatar-ring.call-live {
       box-shadow: 0 0 38px rgba(34, 197, 94, 0.55), 0 0 18px rgba(56, 189, 248, 0.4);
     }
@@ -119,7 +115,6 @@
       -webkit-user-drag: none;
     }
 
-    /* Nhãn trạng thái Sẵn sàng / Đang nghe / Đang suy nghĩ / Đang trả lời */
     .status-tag {
       padding: 5px 14px;
       border-radius: 999px;
@@ -140,7 +135,7 @@
       box-shadow: 0 0 8px #22c55e;
     }
 
-    /* --- 1B. CSS Khu vực trò chuyện --- */
+    /* --- 1B. Khu vực trò chuyện --- */
     .chat-box {
       display: flex;
       flex-direction: column;
@@ -197,7 +192,6 @@
       color: #7dd3fc;
     }
 
-    /* Nút gọi điện trực tiếp */
     .btn.call-active {
       background: rgba(239, 68, 68, 0.22);
       border-color: #f87171;
@@ -214,6 +208,7 @@
       gap: 12px;
     }
 
+    /* Cỡ chữ hội thoại đã thu nhỏ 30% so với 14.5px ban đầu */
     .bubble {
       max-width: 82%;
       padding: 11px 15px;
@@ -274,15 +269,12 @@
 <body>
   <!-- =========================================================
        [KHU VỰC 2: CẤU TRÚC HTML CHÍNH]
-       Gồm 2 phần: <aside class="face-box"> (mặt ARIA) và
-       <section class="chat-box"> (tiêu đề, nút chức năng, tin nhắn, ô nhập).
        ========================================================= -->
   <div class="app">
     <!-- 2A. Khung khuôn mặt ARIA -->
     <aside class="face-box" id="face-box">
       <div class="avatar-ring" id="avatar-ring">
         <div class="avatar-inner">
-          <!-- Đặt file ảnh mặt ARIA cạnh index.html với tên aria.png -->
           <img
             id="aria-img"
             src="aria.png"
@@ -306,11 +298,8 @@
           <p id="mem-text">Bộ nhớ: Chưa có ghi chú</p>
         </div>
         <div class="btns">
-          <!-- Nút gọi điện thoại trực tiếp liên tục -->
           <button class="btn" type="button" id="call-btn" onclick="toggleCallMode()">📞 Gọi trực tiếp</button>
-          <!-- Nút chọn ngôn ngữ nhận diện giọng nói khi gọi -->
           <button class="btn" type="button" id="lang-btn" onclick="toggleSpeechLang()" title="Đổi ngôn ngữ micro">🌐 VI</button>
-          <!-- Nút chọn ảnh trực tiếp từ máy/điện thoại -->
           <input type="file" id="pick-img" accept="image/*" style="display:none" onchange="onPickImg(event)" />
           <button class="btn" type="button" onclick="document.getElementById('pick-img').click()">Chọn ảnh</button>
           <button class="btn active" type="button" id="voice-btn" onclick="toggleVoice()">Giọng: Bật</button>
@@ -318,10 +307,8 @@
         </div>
       </header>
 
-      <!-- Danh sách tin nhắn -->
       <div class="chat-list" id="chat-list"></div>
 
-      <!-- Ô nhập tin nhắn -->
       <form class="chat-form" onsubmit="sendMsg(event)">
         <input type="text" id="msg-input" placeholder="Nhắn tiếng Việt / English hoặc bấm 'Gọi trực tiếp' để nói..." autocomplete="off" />
         <button class="btn-send" type="submit">Gửi</button>
@@ -331,7 +318,6 @@
 
   <!-- =========================================================
        [KHU VỰC 3: JAVASCRIPT XỬ LÝ LOGIC]
-       Chia thành các mục rõ ràng:
        - 3.1 Cấu hình API & Tính cách ARIA
        - 3.2 Quản lý ảnh & Chuyển động nhẹ
        - 3.3 Bộ nhớ & Lịch sử chat (localStorage)
@@ -341,7 +327,8 @@
        ========================================================= -->
   <script>
     // --- 3.1 CẤU HÌNH API & TÍNH CÁCH ARIA ---
-    const GEMINI_API_KEY = 'AQ.Ab8RN6KfjNpoJ17pRYKuw5Xkt8DLIytsW4OQV_7LkZ_yz9LbAQ';
+    // Dán API Key hợp lệ của bạn vào đây để gọi AI qua mạng:
+    const GEMINI_API_KEY = 'AQ.Ab8RN6IVTeL2xu7btTVzfFDhbXajHaU1h5_KCSJ5r9PMLwCGfA';
     const PREFERRED_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
     let resolvedModelName = null;
 
@@ -368,7 +355,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     let isSpeaking = false;
     let isProcessing = false;
     let inCallMode = false;
-    let speechLang = 'vi-VN'; // Chuyển đổi giữa 'vi-VN' và 'en-US'
+    let speechLang = 'vi-VN';
     let recognition = null;
     let tiltX = 0;
     let tiltY = 0;
@@ -376,7 +363,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     let history = [];
 
     // --- 3.2 QUẢN LÝ ẢNH & CHUYỂN ĐỘNG NHẸ ---
-    // Nếu file aria.png chưa có, tự thử các tên file dự phòng
     function fallbackImg() {
       if (!ariaImg.dataset.try2) {
         ariaImg.dataset.try2 = '1';
@@ -387,7 +373,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       }
     }
 
-    // Xử lý khi người dùng bấm nút "Chọn ảnh"
     function onPickImg(e) {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
@@ -405,7 +390,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         'rotateY(' + tiltX.toFixed(1) + 'deg) rotateX(' + tiltY.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')';
     }
 
-    // Nghiêng nhẹ khung mặt theo hướng di chuột / chạm
     window.addEventListener('pointermove', function (e) {
       const rect = avatarRing.getBoundingClientRect();
       if (!rect.width) return;
@@ -531,7 +515,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       };
 
       rec.onerror = function (ev) {
-        // Bỏ qua lỗi im lặng (no-speech) để tự nghe tiếp trong cuộc gọi
         if (ev && ev.error === 'not-allowed') {
           inCallMode = false;
           callBtn.classList.remove('call-active');
@@ -566,7 +549,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
 
       if (inCallMode) {
         callBtn.textContent = '📴 Dừng gọi';
-        // Tự bật giọng nói khi gọi trực tiếp để nghe ARIA đáp lại
         if (!voiceOn) {
           voiceOn = true;
           voiceBtn.textContent = 'Giọng: Bật';
@@ -642,10 +624,10 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       if (resolvedModelName) return resolvedModelName;
 
       const listUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
-
       const res = await fetch(listUrl, {
         headers: { 'x-goog-api-key': GEMINI_API_KEY }
       });
+
       if (!res.ok) {
         let detail = '';
         try {
@@ -723,7 +705,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     async function replyFor(text) {
       const low = text.toLowerCase().trim();
 
-      // 1. Lệnh ghi nhớ trực tiếp
       if (low.indexOf('nhớ giúp mình:') === 0 || low.indexOf('remember:') === 0) {
         const note = text.split(':').slice(1).join(':').trim();
         if (note) {
@@ -734,21 +715,18 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         }
       }
 
-      // 2. Hỏi lại những gì ARIA đã nhớ
       if (low.indexOf('bạn nhớ gì') !== -1 || low.indexOf('what do you remember') !== -1) {
         if (!memories.length) return 'Mình chưa lưu ghi chú nào. Bạn gõ "Nhớ giúp mình: ..." nhé!';
         return 'Mình đang nhớ: ' + memories.join(' • ');
       }
 
-      // 3. Nếu chưa có API Key, dùng phản hồi mẫu dự phòng
       if (!GEMINI_API_KEY) {
         if (/^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text)) {
-          return 'I heard you say "' + text + '". Add your API key in code so I can chat with full AI power!';
+          return 'I heard you say "' + text + '". Add a valid API key in GEMINI_API_KEY for full AI replies!';
         }
-        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn dán API Key vào code để mình trò chuyện thông minh hơn qua mạng nhé.';
+        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn dán API Key hợp lệ vào GEMINI_API_KEY để mình trò chuyện qua mạng nhé.';
       }
 
-      // 4. Gọi API qua mạng kèm bộ nhớ & lịch sử gần nhất
       const memoryContext = memories.length
         ? '\nThông tin bạn đã học về người dùng:\n- ' + memories.join('\n- ')
         : '';
@@ -785,6 +763,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         speak(ans);
       } catch (err) {
         isProcessing = false;
+        resolvedModelName = null;
         const msg = err && err.message ? err.message : 'Mình chưa kết nối được mạng hoặc API Key chưa đúng.';
         addBubble('bot', 'Chi tiết lỗi: ' + msg, true);
         if (inCallMode) {
@@ -803,7 +782,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       await processUserInput(text);
     }
 
-    // Khởi tạo ứng dụng khi mở trang
     function startChat() {
       updateMem();
       if (!history.length) {
