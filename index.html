@@ -641,11 +641,11 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     async function discoverSupportedModel() {
       if (resolvedModelName) return resolvedModelName;
 
-      const listUrl =
-        'https://generativelanguage.googleapis.com/v1beta/models?key=' +
-        encodeURIComponent(GEMINI_API_KEY);
+      const listUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
 
-      const res = await fetch(listUrl);
+      const res = await fetch(listUrl, {
+        headers: { 'x-goog-api-key': GEMINI_API_KEY }
+      });
       if (!res.ok) {
         let detail = '';
         try {
@@ -686,12 +686,14 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       const endpoint =
         'https://generativelanguage.googleapis.com/v1beta/models/' +
         encodeURIComponent(modelName) +
-        ':generateContent?key=' +
-        encodeURIComponent(GEMINI_API_KEY);
+        ':generateContent';
 
       const response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': GEMINI_API_KEY
+        },
         body: JSON.stringify(payload)
       });
 
