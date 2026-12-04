@@ -1,9 +1,9 @@
 {
-  "name": "ARIA — Người bạn Robot AI Song Ngữ",
-  "short_name": "ARIA AI",
-  "description": "Người bạn robot AI song ngữ Việt – Anh hỗ trợ trò chuyện, gọi trực tiếp và ghi nhớ cục bộ.",
+  "name": "ARIA — AI Companion",
+  "short_name": "ARIA",
+  "description": "Người bạn robot AI song ngữ Việt – Anh kết nối OpenAI API, hỗ trợ gọi trực tiếp và ghi nhớ cục bộ.",
   "lang": "vi",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
