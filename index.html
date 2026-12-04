@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARIA — Người bạn Robot AI Song Ngữ</title>
+  <title>ARIA — Trợ lý Robot AI Song Ngữ</title>
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b1324" />
 
@@ -265,7 +265,7 @@
         <div class="avatar-inner">
           <img
             id="aria-img"
-            src="aria.png"
+            src="./aria.png"
             alt="ARIA Robot Nữ"
             onerror="fallbackImg()"
           />
@@ -304,9 +304,12 @@
   </div>
 
   <script>
-    // --- 3.1 CẤU HÌNH OPENAI_API_KEY & TÍNH CÁCH ARIA ---
+    // =========================================================================
+    // CẤU HÌNH OPENAI API DUY NHẤT CỦA DỰ ÁN ARIA
+    // Dán khóa OpenAI của bạn vào OPENAI_API_KEY (ví dụ: 'sk-...').
+    // =========================================================================
     const OPENAI_API_KEY = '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';
-    const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
+    const OPENAI_CHAT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
     const OPENAI_MODEL = 'gpt-4o-mini';
 
     const ARIA_SYSTEM_PROMPT = `
@@ -341,10 +344,10 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     function fallbackImg() {
       if (!ariaImg.dataset.try2) {
         ariaImg.dataset.try2 = '1';
-        ariaImg.src = 'Gemini_Generated_Image_kh02afkh02afkh02.png';
+        ariaImg.src = './Gemini_Generated_Image_kh02afkh02afkh02.png';
       } else if (!ariaImg.dataset.try3) {
         ariaImg.dataset.try3 = '1';
-        ariaImg.src = '1.JPG';
+        ariaImg.src = './1.JPG';
       }
     }
 
@@ -592,23 +595,31 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       fallbackTimer = setTimeout(doneSpeaking, ms);
     }
 
-    async function requestOpenAI(text, memoryContext, recentHistory) {
-      const messages = [{ role: 'system', content: ARIA_SYSTEM_PROMPT + memoryContext }]
-        .concat(
-          recentHistory.map(function (item) {
-            return {
-              role: item.role === 'bot' ? 'assistant' : 'user',
-              content: item.text
-            };
-          })
-        )
-        .concat([{ role: 'user', content: text }]);
+    async function callOpenAIChatCompletions(userText, memoryContext, recentHistory) {
+      const cleanKey = (OPENAI_API_KEY || '').trim();
+      if (!cleanKey) {
+        throw new Error('Chưa nhập OPENAI_API_KEY trong mã nguồn.');
+      }
 
-      const res = await fetch(OPENAI_API_URL, {
+      const messages = [
+        { role: 'system', content: ARIA_SYSTEM_PROMPT + memoryContext }
+      ];
+
+      for (let i = 0; i < recentHistory.length; i++) {
+        const item = recentHistory[i];
+        messages.push({
+          role: item.role === 'bot' ? 'assistant' : 'user',
+          content: String(item.text || '')
+        });
+      }
+
+      messages.push({ role: 'user', content: userText });
+
+      const response = await fetch(OPENAI_CHAT_ENDPOINT, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + OPENAI_API_KEY
+          'Authorization': 'Bearer ' + cleanKey
         },
         body: JSON.stringify({
           model: OPENAI_MODEL,
@@ -616,25 +627,26 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         })
       });
 
-      if (!res.ok) {
-        let detail = '';
-        try {
-          const errJson = await res.json();
-          const msg = (errJson && errJson.error && errJson.error.message) || errJson.message || '';
-          if (msg) detail = ' - ' + msg;
-        } catch (e) {}
-        throw new Error('Lỗi kết nối OpenAI API (' + res.status + ')' + detail);
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (e) {}
+
+      if (!response.ok) {
+        const apiMsg = (data && data.error && data.error.message) ? data.error.message : '';
+        throw new Error('OpenAI API (' + response.status + ')' + (apiMsg ? ' - ' + apiMsg : ''));
       }
 
-      const data = await res.json();
-      const reply =
+      const content =
         data &&
-        data.choices &&
+        Array.isArray(data.choices) &&
         data.choices[0] &&
         data.choices[0].message &&
-        data.choices[0].message.content;
+        typeof data.choices[0].message.content === 'string'
+          ? data.choices[0].message.content.trim()
+          : '';
 
-      return reply ? reply.trim() : 'Mình đang hơi mất kết nối một chút, bạn nhắn lại giúp mình nhé!';
+      return content || 'Mình đang hơi mất kết nối một chút, bạn nhắn lại giúp mình nhé!';
     }
 
     async function replyFor(text) {
@@ -655,11 +667,11 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         return 'Mình đang nhớ: ' + memories.join(' • ');
       }
 
-      if (!OPENAI_API_KEY) {
+      if (!(OPENAI_API_KEY || '').trim()) {
         if (/^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text)) {
-          return 'I heard you say "' + text + '". Please set OPENAI_API_KEY in section 3.1 to enable online replies!';
+          return 'I heard you say "' + text + '". Please set OPENAI_API_KEY to chat with OpenAI.';
         }
-        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn điền OPENAI_API_KEY ở mục 3.1 để mình trả lời trực tuyến nhé.';
+        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn dán khóa vào OPENAI_API_KEY để mình trò chuyện qua OpenAI nhé.';
       }
 
       const memoryContext = memories.length
@@ -667,7 +679,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         : '';
 
       const recentHistory = history.slice(-8);
-      return await requestOpenAI(text, memoryContext, recentHistory);
+      return await callOpenAIChatCompletions(text, memoryContext, recentHistory);
     }
 
     async function processUserInput(text) {
@@ -684,7 +696,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         speak(ans);
       } catch (err) {
         isProcessing = false;
-        const msg = err && err.message ? err.message : 'Mình chưa kết nối được tới OpenAI API.';
+        const msg = err && err.message ? err.message : 'Không thể kết nối tới OpenAI API.';
         addBubble('bot', 'Chi tiết lỗi: ' + msg, true);
         if (inCallMode) {
           startRecognition();
@@ -716,7 +728,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
       });
     }
   </script>
