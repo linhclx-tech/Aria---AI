@@ -318,7 +318,7 @@
 
   <!-- =========================================================
        [KHU VỰC 3: JAVASCRIPT XỬ LÝ LOGIC]
-       - 3.1 Cấu hình API & Tính cách ARIA
+       - 3.1 Cấu hình API nhà phát triển khác & Tính cách ARIA
        - 3.2 Quản lý ảnh & Chuyển động nhẹ
        - 3.3 Bộ nhớ & Lịch sử chat (localStorage)
        - 3.4 Trạng thái, Giọng nói (TTS) & Cuộc gọi trực tiếp (STT liên tục)
@@ -326,13 +326,15 @@
        - 3.6 Đăng ký Service Worker (PWA)
        ========================================================= -->
   <script>
-    // --- 3.1 CẤU HÌNH API & TÍNH CÁCH ARIA ---
-    // Điền ARIA_PROXY_URL (ví dụ 'https://your-worker.workers.dev/chat')
-    // hoặc điền GEMINI_API_KEY bằng khóa đang hoạt động hợp lệ:
-    const ARIA_PROXY_URL = '';
-    const GEMINI_API_KEY = 'AQ.Ab8RN6KPoKZdjaRLaAEKh_g0GvLMqm_eb4C2LTLVEIQmm7zNQA';
-    const PREFERRED_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-flash-latest'];
-    let resolvedModelName = null;
+    // --- 3.1 CẤU HÌNH API NHÀ PHÁT TRIỂN KHÁC & TÍNH CÁCH ARIA ---
+    // Hỗ trợ mọi endpoint tương thích chuẩn OpenAI chat completions:
+    // Ví dụ:
+    // - OpenRouter: 'https://openrouter.ai/api/v1/chat/completions'
+    // - Groq:       'https://api.groq.com/openai/v1/chat/completions'
+    // - OpenAI:     'https://api.openai.com/v1/chat/completions'
+    const EXTERNAL_API_URL = '';
+    const EXTERNAL_API_KEY = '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';
+    const EXTERNAL_MODEL = 'gpt-4o-mini';
 
     const ARIA_SYSTEM_PROMPT = `
 Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài hước và tự nhiên như người bạn thân.
@@ -622,106 +624,53 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     }
 
     // --- 3.5 BỘ NÃO TRẢ LỜI & LUỒNG GỬI/NHẬN TIN NHẮN ---
-    async function requestViaProxy(text, memoryContext, recentHistory) {
-      const res = await fetch(ARIA_PROXY_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          systemPrompt: ARIA_SYSTEM_PROMPT + memoryContext,
-          history: recentHistory
-        })
-      });
+    async function requestExternalProvider(text, memoryContext, recentHistory) {
+      const messages = [{ role: 'system', content: ARIA_SYSTEM_PROMPT + memoryContext }]
+        .concat(
+          recentHistory.map(function (item) {
+            return {
+              role: item.role === 'bot' ? 'assistant' : 'user',
+              content: item.text
+            };
+          })
+        )
+        .concat([{ role: 'user', content: text }]);
 
-      if (!res.ok) {
-        throw new Error('Proxy lỗi (' + res.status + ')');
+      const headers = { 'Content-Type': 'application/json' };
+      if (EXTERNAL_API_KEY) {
+        headers['Authorization'] = 'Bearer ' + EXTERNAL_API_KEY;
       }
 
-      const data = await res.json();
-      const reply = (data && (data.reply || data.text)) || '';
-      return reply.trim() || 'Mình đang hơi mất kết nối một chút, bạn nhắn lại giúp mình nhé!';
-    }
-
-    async function discoverSupportedModel() {
-      if (resolvedModelName) return resolvedModelName;
-
-      const listUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
-      const res = await fetch(listUrl, {
-        headers: { 'x-goog-api-key': GEMINI_API_KEY }
+      const res = await fetch(EXTERNAL_API_URL, {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({
+          model: EXTERNAL_MODEL,
+          messages: messages
+        })
       });
 
       if (!res.ok) {
         let detail = '';
         try {
           const errJson = await res.json();
-          detail = errJson && errJson.error && errJson.error.message ? ' - ' + errJson.error.message : '';
+          const msg = (errJson && errJson.error && errJson.error.message) || errJson.message || '';
+          if (msg) detail = ' - ' + msg;
         } catch (e) {}
-        throw new Error('Không thể kiểm tra danh sách model (' + res.status + ')' + detail);
+        throw new Error('Lỗi kết nối API (' + res.status + ')' + detail);
       }
 
       const data = await res.json();
-      const models = Array.isArray(data && data.models) ? data.models : [];
-      const supported = models
-        .filter(function (m) {
-          return Array.isArray(m.supportedGenerationMethods) &&
-            m.supportedGenerationMethods.indexOf('generateContent') !== -1 &&
-            typeof m.name === 'string';
-        })
-        .map(function (m) {
-          return m.name.replace(/^models\//, '');
-        });
+      const choiceText =
+        data &&
+        data.choices &&
+        data.choices[0] &&
+        data.choices[0].message &&
+        data.choices[0].message.content;
+      const directText = (data && (data.reply || data.text)) || '';
+      const finalText = (choiceText || directText || '').trim();
 
-      if (!supported.length) {
-        throw new Error('API Key này không có model nào hỗ trợ generateContent.');
-      }
-
-      for (let i = 0; i < PREFERRED_MODELS.length; i++) {
-        if (supported.indexOf(PREFERRED_MODELS[i]) !== -1) {
-          resolvedModelName = PREFERRED_MODELS[i];
-          return resolvedModelName;
-        }
-      }
-
-      resolvedModelName = supported[0];
-      return resolvedModelName;
-    }
-
-    async function requestGeminiModel(modelName, payload) {
-      const endpoint =
-        'https://generativelanguage.googleapis.com/v1beta/models/' +
-        encodeURIComponent(modelName) +
-        ':generateContent';
-
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': GEMINI_API_KEY
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (!response.ok) {
-        let detail = '';
-        try {
-          const errJson = await response.json();
-          detail = errJson && errJson.error && errJson.error.message ? ' - ' + errJson.error.message : '';
-        } catch (e) {}
-        const err = new Error('Lỗi kết nối API: ' + response.status + detail);
-        err.status = response.status;
-        throw err;
-      }
-
-      const data = await response.json();
-      const candidate = data && data.candidates && data.candidates[0];
-      const aiText =
-        candidate &&
-        candidate.content &&
-        candidate.content.parts &&
-        candidate.content.parts[0] &&
-        candidate.content.parts[0].text;
-
-      return aiText ? aiText.trim() : 'Mình đang hơi mất kết nối một chút, bạn nhắn lại giúp mình nhé!';
+      return finalText || 'Mình đang hơi mất kết nối một chút, bạn nhắn lại giúp mình nhé!';
     }
 
     async function replyFor(text) {
@@ -742,37 +691,19 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         return 'Mình đang nhớ: ' + memories.join(' • ');
       }
 
+      if (!EXTERNAL_API_URL || !EXTERNAL_API_KEY) {
+        if (/^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text)) {
+          return 'I heard you say "' + text + '". Add EXTERNAL_API_URL and EXTERNAL_API_KEY in section 3.1 to connect another AI provider!';
+        }
+        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn điền EXTERNAL_API_URL và EXTERNAL_API_KEY ở mục 3.1 để dùng API của nhà phát triển khác nhé.';
+      }
+
       const memoryContext = memories.length
         ? '\nThông tin bạn đã học về người dùng:\n- ' + memories.join('\n- ')
         : '';
 
-      const recentHistory = history.slice(-8).map(function (item) {
-        return {
-          role: item.role === 'bot' ? 'model' : 'user',
-          parts: [{ text: item.text }]
-        };
-      });
-
-      if (ARIA_PROXY_URL) {
-        return await requestViaProxy(text, memoryContext, recentHistory);
-      }
-
-      if (!GEMINI_API_KEY) {
-        if (/^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text)) {
-          return 'I heard you say "' + text + '". Configure ARIA_PROXY_URL or a working key for online replies!';
-        }
-        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn cấu hình ARIA_PROXY_URL hoặc nguồn kết nối ổn định để mình trả lời qua mạng nhé.';
-      }
-
-      const payload = {
-        systemInstruction: {
-          parts: [{ text: ARIA_SYSTEM_PROMPT + memoryContext }]
-        },
-        contents: recentHistory.concat([{ role: 'user', parts: [{ text: text }] }])
-      };
-
-      const modelName = await discoverSupportedModel();
-      return await requestGeminiModel(modelName, payload);
+      const recentHistory = history.slice(-8);
+      return await requestExternalProvider(text, memoryContext, recentHistory);
     }
 
     async function processUserInput(text) {
@@ -789,8 +720,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         speak(ans);
       } catch (err) {
         isProcessing = false;
-        resolvedModelName = null;
-        const msg = err && err.message ? err.message : 'Mình chưa kết nối được mạng hoặc xác thực chưa hợp lệ.';
+        const msg = err && err.message ? err.message : 'Mình chưa kết nối được tới nhà cung cấp API.';
         addBubble('bot', 'Chi tiết lỗi: ' + msg, true);
         if (inCallMode) {
           startRecognition();
