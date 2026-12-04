@@ -1,21 +1,26 @@
 {
-  "name": "ARIA — AI Companion",
-  "short_name": "ARIA",
-  "description": "Người bạn robot AI song ngữ Việt – Anh",
-  "start_url": "./index.html",
+  "name": "ARIA — Người bạn Robot AI Song Ngữ",
+  "short_name": "ARIA AI",
+  "description": "Người bạn robot AI song ngữ Việt – Anh hỗ trợ trò chuyện, gọi trực tiếp và ghi nhớ cục bộ.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#050914",
   "theme_color": "#0b1324",
   "icons": [
     {
-      "src": "aria.png",
+      "src": "./aria.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "aria.png",
+      "src": "./aria.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }
