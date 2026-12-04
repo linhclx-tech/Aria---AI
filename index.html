@@ -327,10 +327,11 @@
        ========================================================= -->
   <script>
     // --- 3.1 CẤU HÌNH API NHÀ PHÁT TRIỂN KHÁC & TÍNH CÁCH ARIA ---
-    // Điền URL endpoint chat completions, API key và tên model của nhà cung cấp bạn chọn:
-const EXTERNAL_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const EXTERNAL_API_KEY = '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';
-const EXTERNAL_MODEL = 'openai/gpt-4o-mini';
+    // Nếu dùng OpenRouter: EXTERNAL_API_KEY phải bắt đầu bằng "sk-or-".
+    // Nếu dùng nhà cung cấp khác (Groq, OpenAI, v.v.): đổi EXTERNAL_API_URL và EXTERNAL_MODEL cho đúng.
+    const EXTERNAL_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+    const EXTERNAL_API_KEY = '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';
+    const EXTERNAL_MODEL = 'openai/gpt-4o-mini';
 
     const ARIA_SYSTEM_PROMPT = `
 Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài hước và tự nhiên như người bạn thân.
