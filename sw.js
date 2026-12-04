@@ -1,5 +1,5 @@
-const CACHE_NAME = 'aria-pwa-v2';
-const STATIC_ASSETS = [
+const CACHE_NAME = 'aria-v1-openai';
+const CORE_FILES = [
   './',
   './index.html',
   './manifest.json',
@@ -9,7 +9,7 @@ const STATIC_ASSETS = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(STATIC_ASSETS);
+      return cache.addAll(CORE_FILES);
     }).then(function () {
       return self.skipWaiting();
     })
@@ -36,30 +36,32 @@ self.addEventListener('fetch', function (event) {
   const req = event.request;
   const url = new URL(req.url);
 
-  // Chỉ can thiệp GET cùng origin; không cache request tới OpenAI API hay API ngoài
+  // Chỉ xử lý request GET cùng origin; không can thiệp API bên ngoài
   if (req.method !== 'GET' || url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Ưu tiên mạng cho index.html để luôn nhận bản cập nhật mới nhất
+  if (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {
+    event.respondWith(
+      fetch(req).then(function (res) {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(req, copy);
+          });
+        }
+        return res;
+      }).catch(function () {
+        return caches.match('./index.html');
+      })
+    );
     return;
   }
 
   event.respondWith(
     caches.match(req).then(function (cached) {
-      if (cached) {
-        return cached;
-      }
-      return fetch(req).then(function (networkRes) {
-        if (!networkRes || networkRes.status !== 200 || networkRes.type !== 'basic') {
-          return networkRes;
-        }
-        const clone = networkRes.clone();
-        caches.open(CACHE_NAME).then(function (cache) {
-          cache.put(req, clone);
-        });
-        return networkRes;
-      }).catch(function () {
-        if (req.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
-      });
+      return cached || fetch(req);
     })
   );
 });
