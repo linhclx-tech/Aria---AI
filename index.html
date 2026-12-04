@@ -7,10 +7,6 @@
   <link rel="manifest" href="./manifest.json" />
   <meta name="theme-color" content="#0b1324" />
 
-  <!-- =========================================================
-       [KHU VỰC 1: CSS GIAO DIỆN]
-       Sửa màu sắc, kích thước, bo góc hoặc bố cục PC/Mobile tại đây.
-       ========================================================= -->
   <style>
     * {
       box-sizing: border-box;
@@ -29,7 +25,6 @@
       padding: 16px;
     }
 
-    /* Khung chính: 2 cột trên PC, xếp dọc trên màn hình <= 820px */
     .app {
       width: 100%;
       max-width: 1040px;
@@ -52,7 +47,6 @@
       }
     }
 
-    /* --- 1A. Khu vực khuôn mặt ARIA --- */
     .face-box {
       background: radial-gradient(circle at 50% 40%, #172e4f 0%, #070d19 75%);
       border-right: 1px solid rgba(56, 189, 248, 0.2);
@@ -135,7 +129,6 @@
       box-shadow: 0 0 8px #22c55e;
     }
 
-    /* --- 1B. Khu vực trò chuyện --- */
     .chat-box {
       display: flex;
       flex-direction: column;
@@ -208,7 +201,6 @@
       gap: 12px;
     }
 
-    /* Cỡ chữ hội thoại đã thu nhỏ 30% so với 14.5px ban đầu */
     .bubble {
       max-width: 82%;
       padding: 11px 15px;
@@ -267,11 +259,7 @@
   </style>
 </head>
 <body>
-  <!-- =========================================================
-       [KHU VỰC 2: CẤU TRÚC HTML CHÍNH]
-       ========================================================= -->
   <div class="app">
-    <!-- 2A. Khung khuôn mặt ARIA -->
     <aside class="face-box" id="face-box">
       <div class="avatar-ring" id="avatar-ring">
         <div class="avatar-inner">
@@ -290,7 +278,6 @@
       </div>
     </aside>
 
-    <!-- 2B. Khung chat & điều khiển -->
     <section class="chat-box">
       <header class="chat-top">
         <div>
@@ -316,20 +303,11 @@
     </section>
   </div>
 
-  <!-- =========================================================
-       [KHU VỰC 3: JAVASCRIPT XỬ LÝ LOGIC]
-       - 3.1 Cấu hình OPENAI_API_KEY & Tính cách ARIA
-       - 3.2 Quản lý ảnh & Chuyển động nhẹ
-       - 3.3 Bộ nhớ & Lịch sử chat (localStorage)
-       - 3.4 Trạng thái, Giọng nói (TTS) & Cuộc gọi trực tiếp (STT liên tục)
-       - 3.5 Bộ não trả lời qua OpenAI API & Luồng gửi/nhận tin nhắn
-       - 3.6 Đăng ký Service Worker (PWA)
-       ========================================================= -->
   <script>
     // --- 3.1 CẤU HÌNH OPENAI_API_KEY & TÍNH CÁCH ARIA ---
     const OPENAI_API_KEY = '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';
-const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
-const OPENAI_MODEL = 'gpt-4o-mini';
+    const OPENAI_API_URL = 'https://api.openai.com/v1/chat/completions';
+    const OPENAI_MODEL = 'gpt-4o-mini';
 
     const ARIA_SYSTEM_PROMPT = `
 Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài hước và tự nhiên như người bạn thân.
@@ -338,7 +316,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
 - Trả lời ngắn gọn, tự nhiên, có chiều sâu cảm xúc, tránh giọng văn máy móc hay liệt kê khô khan.
 `;
 
-    // Tham chiếu các phần tử DOM
     const ariaImg = document.getElementById('aria-img');
     const avatarRing = document.getElementById('avatar-ring');
     const chatList = document.getElementById('chat-list');
@@ -361,7 +338,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
     let memories = [];
     let history = [];
 
-    // --- 3.2 QUẢN LÝ ẢNH & CHUYỂN ĐỘNG NHẸ ---
     function fallbackImg() {
       if (!ariaImg.dataset.try2) {
         ariaImg.dataset.try2 = '1';
@@ -399,7 +375,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       }
     });
 
-    // --- 3.3 BỘ NHỚ & LỊCH SỬ CHAT ---
     try {
       const savedImg = localStorage.getItem('aria_img_data');
       if (savedImg) ariaImg.src = savedImg;
@@ -434,7 +409,6 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
       startChat();
     }
 
-    // --- 3.4 TRẠNG THÁI, GIỌNG NÓI (TTS) & CUỘC GỌI TRỰC TIẾP (STT LIÊN TỤC) ---
     function toggleVoice() {
       voiceOn = !voiceOn;
       voiceBtn.textContent = voiceOn ? 'Giọng: Bật' : 'Giọng: Tắt';
@@ -486,4 +460,265 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         callBtn.classList.remove('call-active');
         avatarRing.classList.remove('call-live');
         callBtn.textContent = '📞 Gọi trực tiếp';
-        addBubble('bot', 'Trình duyệt này chưa hỗ trợ nhận diện giọng nói tự động. Bạn hãy thử Chrome hoặc Edge
+        addBubble('bot', 'Trình duyệt này chưa hỗ trợ nhận diện giọng nói tự động. Bạn hãy thử Chrome hoặc Edge nhé!', true);
+        return;
+      }
+
+      if (!inCallMode || isSpeaking || isProcessing) return;
+
+      stopRecognition();
+      const rec = new SR();
+      rec.lang = speechLang;
+      rec.interimResults = false;
+      rec.continuous = false;
+
+      rec.onstart = function () {
+        if (inCallMode && !isSpeaking && !isProcessing) {
+          setState('listening');
+        }
+      };
+
+      rec.onresult = function (event) {
+        const transcript = event.results && event.results[0] && event.results[0][0]
+          ? event.results[0][0].transcript.trim()
+          : '';
+        if (transcript) {
+          processUserInput(transcript);
+        }
+      };
+
+      rec.onerror = function (ev) {
+        if (ev && ev.error === 'not-allowed') {
+          inCallMode = false;
+          callBtn.classList.remove('call-active');
+          avatarRing.classList.remove('call-live');
+          callBtn.textContent = '📞 Gọi trực tiếp';
+          addBubble('bot', 'Bạn chưa cấp quyền Micro cho trình duyệt. Hãy bật quyền Micro rồi bấm "Gọi trực tiếp" lại nhé!', true);
+          setState('idle');
+        }
+      };
+
+      rec.onend = function () {
+        recognition = null;
+        if (inCallMode && !isSpeaking && !isProcessing) {
+          setTimeout(function () {
+            if (inCallMode && !isSpeaking && !isProcessing) {
+              startRecognition();
+            }
+          }, 180);
+        }
+      };
+
+      recognition = rec;
+      try {
+        rec.start();
+      } catch (e) {}
+    }
+
+    function toggleCallMode() {
+      inCallMode = !inCallMode;
+      callBtn.classList.toggle('call-active', inCallMode);
+      avatarRing.classList.toggle('call-live', inCallMode);
+
+      if (inCallMode) {
+        callBtn.textContent = '📴 Dừng gọi';
+        if (!voiceOn) {
+          voiceOn = true;
+          voiceBtn.textContent = 'Giọng: Bật';
+          voiceBtn.classList.add('active');
+        }
+        startRecognition();
+      } else {
+        callBtn.textContent = '📞 Gọi trực tiếp';
+        stopRecognition();
+        if ('speechSynthesis' in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        isSpeaking = false;
+        setState('idle');
+      }
+    }
+
+    function finishSpeakingState() {
+      isSpeaking = false;
+      applyAvatarTransform(1);
+      if (inCallMode && !isProcessing) {
+        startRecognition();
+      } else {
+        setState('idle');
+      }
+    }
+
+    function speak(text) {
+      stopRecognition();
+      setState('speak');
+      isSpeaking = true;
+
+      let fallbackTimer = null;
+      const ms = Math.min(8000, Math.max(1400, text.length * 52));
+      let tick = 0;
+
+      const pulseIv = setInterval(function () {
+        if (!isSpeaking) {
+          clearInterval(pulseIv);
+          return;
+        }
+        tick++;
+        const sc = 1 + Math.sin(tick * 0.9) * 0.022;
+        applyAvatarTransform(sc);
+      }, 90);
+
+      function doneSpeaking() {
+        clearInterval(pulseIv);
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        if (!isSpeaking) return;
+        finishSpeakingState();
+      }
+
+      if (voiceOn && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = /^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text) ? 'en-US' : 'vi-VN';
+          u.pitch = 1.12;
+          u.onend = doneSpeaking;
+          u.onerror = doneSpeaking;
+          window.speechSynthesis.speak(u);
+          fallbackTimer = setTimeout(doneSpeaking, ms + 2500);
+          return;
+        } catch (e) {}
+      }
+
+      fallbackTimer = setTimeout(doneSpeaking, ms);
+    }
+
+    async function requestOpenAI(text, memoryContext, recentHistory) {
+      const messages = [{ role: 'system', content: ARIA_SYSTEM_PROMPT + memoryContext }]
+        .concat(
+          recentHistory.map(function (item) {
+            return {
+              role: item.role === 'bot' ? 'assistant' : 'user',
+              content: item.text
+            };
+          })
+        )
+        .concat([{ role: 'user', content: text }]);
+
+      const res = await fetch(OPENAI_API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + OPENAI_API_KEY
+        },
+        body: JSON.stringify({
+          model: OPENAI_MODEL,
+          messages: messages
+        })
+      });
+
+      if (!res.ok) {
+        let detail = '';
+        try {
+          const errJson = await res.json();
+          const msg = (errJson && errJson.error && errJson.error.message) || errJson.message || '';
+          if (msg) detail = ' - ' + msg;
+        } catch (e) {}
+        throw new Error('Lỗi kết nối OpenAI API (' + res.status + ')' + detail);
+      }
+
+      const data = await res.json();
+      const reply =
+        data &&
+        data.choices &&
+        data.choices[0] &&
+        data.choices[0].message &&
+        data.choices[0].message.content;
+
+      return reply ? reply.trim() : 'Mình đang hơi mất kết nối một chút, bạn nhắn lại giúp mình nhé!';
+    }
+
+    async function replyFor(text) {
+      const low = text.toLowerCase().trim();
+
+      if (low.indexOf('nhớ giúp mình:') === 0 || low.indexOf('remember:') === 0) {
+        const note = text.split(':').slice(1).join(':').trim();
+        if (note) {
+          memories.push(note);
+          try { localStorage.setItem('aria_mem_v1', JSON.stringify(memories)); } catch (e) {}
+          updateMem();
+          return 'Mình đã nhớ "' + note + '" rồi nhé! Got it, I will keep that in mind.';
+        }
+      }
+
+      if (low.indexOf('bạn nhớ gì') !== -1 || low.indexOf('what do you remember') !== -1) {
+        if (!memories.length) return 'Mình chưa lưu ghi chú nào. Bạn gõ "Nhớ giúp mình: ..." nhé!';
+        return 'Mình đang nhớ: ' + memories.join(' • ');
+      }
+
+      if (!OPENAI_API_KEY) {
+        if (/^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text)) {
+          return 'I heard you say "' + text + '". Please set OPENAI_API_KEY in section 3.1 to enable online replies!';
+        }
+        return 'Mình nghe bạn nói "' + text + '" rồi nè! Bạn điền OPENAI_API_KEY ở mục 3.1 để mình trả lời trực tuyến nhé.';
+      }
+
+      const memoryContext = memories.length
+        ? '\nThông tin bạn đã học về người dùng:\n- ' + memories.join('\n- ')
+        : '';
+
+      const recentHistory = history.slice(-8);
+      return await requestOpenAI(text, memoryContext, recentHistory);
+    }
+
+    async function processUserInput(text) {
+      if (!text || isProcessing) return;
+      isProcessing = true;
+      stopRecognition();
+      addBubble('user', text, true);
+      setState('think');
+
+      try {
+        const ans = await replyFor(text);
+        isProcessing = false;
+        addBubble('bot', ans, true);
+        speak(ans);
+      } catch (err) {
+        isProcessing = false;
+        const msg = err && err.message ? err.message : 'Mình chưa kết nối được tới OpenAI API.';
+        addBubble('bot', 'Chi tiết lỗi: ' + msg, true);
+        if (inCallMode) {
+          startRecognition();
+        } else {
+          setState('idle');
+        }
+      }
+    }
+
+    async function sendMsg(e) {
+      e.preventDefault();
+      const text = msgInput.value.trim();
+      if (!text) return;
+      msgInput.value = '';
+      await processUserInput(text);
+    }
+
+    function startChat() {
+      updateMem();
+      if (!history.length) {
+        addBubble('bot', 'Chào bạn! Mình là ARIA — người bạn robot AI song ngữ Việt – Anh. Hôm nay bạn muốn trò chuyện gì nào?', false);
+      } else {
+        history.forEach(function (m) { addBubble(m.role, m.text, false); });
+      }
+      setState('idle');
+    }
+
+    startChat();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
