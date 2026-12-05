@@ -8,7 +8,254 @@
   <meta name="theme-color" content="#0b1324" />
 
   <style>
-    /* ... giữ nguyên toàn bộ CSS của bạn ... */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 25% 15%, #13294b 0%, #050914 75%);
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1040px;
+      height: 88vh;
+      min-height: 540px;
+      background: #0b1324;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 22px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+
+    @media (max-width: 820px) {
+      .app {
+        height: 96vh;
+        grid-template-columns: 1fr;
+        grid-template-rows: 270px 1fr;
+      }
+    }
+
+    .face-box {
+      background: radial-gradient(circle at 50% 40%, #172e4f 0%, #070d19 75%);
+      border-right: 1px solid rgba(56, 189, 248, 0.2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 12px;
+      position: relative;
+    }
+
+    @media (max-width: 820px) {
+      .face-box {
+        border-right: none;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+        padding: 10px;
+        gap: 8px;
+      }
+    }
+
+    .avatar-ring {
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      padding: 4px;
+      background: linear-gradient(135deg, #38bdf8, #eab308, #f472b6);
+      box-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
+      position: relative;
+      transition: transform 0.2s ease-out, box-shadow 0.25s ease;
+    }
+
+    .avatar-ring.call-live {
+      box-shadow: 0 0 38px rgba(34, 197, 94, 0.55), 0 0 18px rgba(56, 189, 248, 0.4);
+    }
+
+    @media (max-width: 820px) {
+      .avatar-ring {
+        width: 145px;
+        height: 145px;
+      }
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      overflow: hidden;
+      background: #060b14;
+      position: relative;
+    }
+
+    .avatar-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .status-tag {
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      font-size: 13px;
+      color: #7dd3fc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+    }
+
+    .chat-box {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .chat-top {
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #080f1d;
+    }
+
+    .chat-top h1 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .chat-top p {
+      font-size: 12px;
+      color: #facc15;
+      margin-top: 2px;
+    }
+
+    .btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .btn {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
+
+    .btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: #38bdf8;
+      color: #7dd3fc;
+    }
+
+    .btn.call-active {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #f87171;
+      color: #fecaca;
+      font-weight: 600;
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .bubble {
+      max-width: 82%;
+      padding: 11px 15px;
+      border-radius: 16px;
+      font-size: 10.15px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .bubble.bot {
+      align-self: flex-start;
+      background: #11223a;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble.user {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .chat-form {
+      padding: 12px 16px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      gap: 8px;
+      background: #080f1d;
+    }
+
+    .chat-form input {
+      flex: 1;
+      background: #111e33;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 11px 14px;
+      color: #ffffff;
+      font-size: 14.5px;
+      outline: none;
+    }
+
+    .chat-form input:focus {
+      border-color: #38bdf8;
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, #38bdf8, #eab308);
+      color: #050914;
+      border: none;
+      border-radius: 12px;
+      padding: 0 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -63,7 +310,7 @@
     // =========================================================================
     const OPENAI_API_KEY = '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';
     const OPENAI_CHAT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
-    const OPENAI_MODEL = 'gpt-5.4-mini';  // Thay đổi model theo yêu cầu
+    const OPENAI_MODEL = 'gpt-4o-mini';
 
     const ARIA_SYSTEM_PROMPT = `
 Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài hước và tự nhiên như người bạn thân.
@@ -335,7 +582,7 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
         try {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(text);
-          u.lang = speechLang;  // Chỉnh sửa dùng speechLang thay cho kiểm tra thủ công
+          u.lang = /^[a-zA-Z0-9\s.,!?'"()-]+$/.test(text) ? 'en-US' : 'vi-VN';
           u.pitch = 1.12;
           u.onend = doneSpeaking;
           u.onerror = doneSpeaking;
@@ -479,12 +726,11 @@ Bạn là ARIA, một người bạn robot AI nữ thông minh, ấm áp, hài h
 
     startChat();
 
-    // Loại bỏ đoạn đăng ký Service Worker vì không có file sw.js
-    // if ('serviceWorker' in navigator) {
-    //   window.addEventListener('load', function () {
-    //     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
-    //   });
-    // }
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(function () {});
+      });
+    }
   </script>
 </body>
 </html>
